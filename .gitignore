@@ -1,0 +1,64 @@
+# Python build artefacts
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+wheels/
+*.whl
+*.tar.gz
+MANIFEST
+
+# Virtual environments
+.venv/
+venv/
+env/
+.env
+
+# uv
+.uv/
+uv.lock
+
+# Distribution / packaging
+.eggs/
+pip-wheel-metadata/
+share/python-wheels/
+*.egg-link
+*.dist-info/
+
+# Test and coverage artefacts
+.pytest_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+.tox/
+.nox/
+nosetests.xml
+*.log
+
+# Type checker caches
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.pyright/
+
+# Editor / IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Secrets and credentials
+.env.local
+.env.*.local
+*.pem
+*.key
+secrets.toml
