@@ -1,4 +1,5 @@
 <div align="center">
+    <img src="docs/assets/logo_small.webp" alt="Spec Kitty Logo"/>
     <h1>spec-kitty-bom</h1>
     <h2>Stack Bill of Materials for the Spec Kitty ecosystem</h2>
 </div>

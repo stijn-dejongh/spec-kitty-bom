@@ -1,5 +1,64 @@
 # Dependency Management Approach
 
+## The incident that motivated this repository
+
+### What happened
+
+During the `3.2.0a1` pre-release cycle of `spec-kitty-cli`, a full-stack CI run
+([`Priivacy-ai/spec-kitty` actions/runs/24705188394](https://github.com/Priivacy-ai/spec-kitty/actions/runs/24705188394))
+failed across every job that installed Python dependencies. The failure message was:
+
+```
+The conflict is caused by:
+    spec-kitty-cli 3.2.0a1 depends on spec-kitty-events==3.2.0
+    spec-kitty-cli[test] 3.2.0a1 depends on spec-kitty-events==3.2.0
+    spec-kitty-runtime 0.4.3 depends on spec-kitty-events==3.0.0
+```
+
+`spec-kitty-events` had no distribution satisfying both constraints simultaneously,
+so pip/uv could not build a valid environment. The failure cascaded to 15 jobs:
+`lint`, all `fast-tests-*` matrix jobs, `kernel-tests`, `sonarcloud`, and the final `quality-gate`.
+
+### Root cause
+
+`spec-kitty-runtime 0.4.3` used an exact pin `spec-kitty-events==3.0.0`. When
+`spec-kitty-events` was advanced to `3.2.0` and `spec-kitty-cli` updated its own pin
+to match, the runtime's stale exact pin created an unsatisfiable resolution. Because
+each package in the stack is released independently, no shared mechanism existed to
+catch the mismatch before CI.
+
+### Remediation
+
+The fix required coordinated changes across two repositories, in order:
+
+1. **[`Priivacy-ai/spec-kitty-runtime` #13](https://github.com/Priivacy-ai/spec-kitty-runtime/pull/13)**
+   — Updated the `spec-kitty-events` pin from `==3.0.0` to `==3.2.0` and bumped the
+   runtime to `0.4.4`. This is the upstream fix; it must be merged and released before
+   the downstream workaround can be removed.
+
+2. **[`Priivacy-ai/spec-kitty` #731](https://github.com/Priivacy-ai/spec-kitty/pull/731)**
+   — Added a `[tool.uv] override-dependencies` entry in `spec-kitty-cli` to force
+   `spec-kitty-events==3.2.0` regardless of what the (then-unpatched) runtime requested.
+   This unblocked CI while waiting for runtime #13 to be merged.
+
+The `override-dependencies` entry is a workaround, not a fix. It papers over the
+conflict in the one consuming project that applied it, while every other project in the
+stack that depends on both `spec-kitty-runtime` and `spec-kitty-events` remained
+silently vulnerable to the same conflict.
+
+### Why a BOM is the right structural response
+
+The incident exposed that the stack had no shared mechanism for:
+
+- Declaring which version combinations are known to co-install cleanly
+- Detecting drift before it causes a CI failure
+- Propagating a version bump to all affected repositories at once
+
+A one-off `override-dependencies` comment pointing at "an upstream packaging bug"
+is the symptom of a missing policy, not a solution. This repository is the policy.
+
+---
+
 ## The problem
 
 The Spec Kitty stack is a set of independently-released Python packages that share upstream dependencies. When two packages in the same installation target different versions of a shared library — for example `spec-kitty-runtime` pinning `spec-kitty-events==2.9.0` while `spec-kitty-cli` requires `spec-kitty-events==3.2.0` — the result is an unresolvable environment. The consuming project ends up carrying an `override-dependencies` workaround with a comment labelling it as an upstream bug, and the actual root cause (no canonical version authority) remains unaddressed.
